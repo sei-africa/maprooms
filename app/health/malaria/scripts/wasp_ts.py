@@ -41,6 +41,7 @@ from .wasp_data import (
 
 from .wasp import WASP_Computation_ts
 from .wasp_data import get_wasp_parameters
+from app.misc.scripts.blank_data import read_blank_polygons
 
 WASP_SERIES_CACHE_VERSION = "health-wasp-series-v1"
 WASP_SERIES_LOCK = Lock()
@@ -48,40 +49,8 @@ WASP_SERIES_LOCK = Lock()
 def _spatial_selection(precip, fitted, params):
 
     if params.get("countryAverage") is True:
-        config_path = (
-            Path(GLOBAL_CONFIG["app_dir"])
-            / "yaml"
-            / "subdivision-config.yaml"
-        )
 
-        layers = load_yaml_file(
-            str(config_path)
-        )["subdivision"]
-
-        region = layers.get("region")
-
-        if region is None:
-            raise ValueError(
-                "A complete Region layer is required "
-                "for the country average."
-            )
-
-        polygons = get_shapefiles_data({
-            "shpSource": "default",
-            "shpFile": region["file"],
-            "shpField": region["field"],
-            "Poly": [],
-            "allPolygons": True,
-        })
-
-        if polygons["status"] != 0:
-            raise ValueError(polygons["message"])
-
-        country = (
-            polygons["shp"]
-            .to_crs("EPSG:4326")
-            .dissolve()
-        )
+        country = read_blank_polygons().dissolve()
 
         rows, columns = create_geom_polygons_select(
             {
