@@ -34,7 +34,7 @@
 {% endmacro %}
 <!--  -->
 {% macro create_modal_expand_charts(divchartID, pageText) %}
-<div class="modal fade modal-expand-charts" id="modal-expand-{{ divchartID }}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+<div class="modal fade modal-expand-charts" id="modal-expand-{{ divchartID }}" data-bs-backdrop="true" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="vertical-alignment-helper">
         <div class="modal-dialog modal-dialog-centered vertical-align-center">
             <div class="modal-content">
@@ -143,7 +143,7 @@
                 <button id="map-control-layers" class="btns-leaflet-control" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.layers_control }}"><i class="bi bi-stack"></i></button>
             </span>
             <!--  -->
-            <div id="map-control-offcanvas-layers" class="offcanvas offcanvas-end" tabindex="-1" data-bs-backdrop="static">
+            <div id="map-control-offcanvas-layers" class="offcanvas offcanvas-end" tabindex="-1" data-bs-backdrop="true">
                 <div class="offcanvas-header d-flex p-0 m-1">
                     <button type="button" class="btn btn-md top-0 end-0 m-0 p-0" data-bs-dismiss="offcanvas"><i class="bi bi-x-circle-fill"></i></button>
                 </div>
@@ -158,7 +158,7 @@
                 <button id="map-control-dataselect" class="btns-leaflet-control" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.map_control }}"><i class="bi bi-layout-text-sidebar"></i></button>
             </span>
             <!--  -->
-            <div id="map-control-offcanvas-dataselect" class="offcanvas offcanvas-end" tabindex="-1" data-bs-backdrop="static">
+            <div id="map-control-offcanvas-dataselect" class="offcanvas offcanvas-end" tabindex="-1" data-bs-backdrop="true">
                 <div class="offcanvas-header d-flex p-0 m-1">
                     <button type="button" class="btn btn-md top-0 end-0 p-0 m-0" data-bs-dismiss="offcanvas"><i class="bi bi-x-circle-fill"></i></button>
                 </div>
