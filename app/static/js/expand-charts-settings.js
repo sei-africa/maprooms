@@ -1478,11 +1478,17 @@ function enablePlotlyChartSettings(
             return;
         }
         const caseKey = getCurrentPlotlyChartCaseKey(chartID);
+        // Apply font style to x and y label as well
+        const chartFont = $(`#${dialogID}-title-font`).val();
+        const defaults = plotlyChartDefaults[chartID]?.[caseKey];
         // added .trim() to remove any leading/trailing whitespace from the title and axis labels
         const layoutUpdate = {
             'title.text': limitPlotlyTextValue($(`#${dialogID}-title`).val().trim()),
             'title.font.color': $(`#${dialogID}-title-color`).val(),
-            'title.font.family': $(`#${dialogID}-title-font`).val() || null,
+            // 'title.font.family': $(`#${dialogID}-title-font`).val() || null,
+            // 'title.font.size': parseFontSize($(`#${dialogID}-title-size`).val()),
+            'font.family': chartFont || defaults?.fontFamily || null,
+            'hoverlabel.font.family': chartFont || defaults?.hoverFontFamily || null,
             'title.font.size': parseFontSize($(`#${dialogID}-title-size`).val()),
         // fix for the title is being cut off
             'title.automargin': true,
