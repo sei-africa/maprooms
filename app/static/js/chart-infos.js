@@ -435,6 +435,18 @@ function enablePlotlyChartPreviewInfoDialogs() {
         });
 }
 
+document.addEventListener('click', function(event) {
+    $('.plotly-chart-info-dialog:visible').each(function() {
+        if (this.contains(event.target)) return;
+
+        if (event.target === this.closest('.modal-expand-charts')) {
+            event.stopPropagation();
+        }
+
+        $(this).stop(true, true).hide();
+    });
+}, true);
+
 $(function() {
     enablePlotlyChartExpandInfoDialogs();
     enablePlotlyChartPreviewInfoDialogs();
