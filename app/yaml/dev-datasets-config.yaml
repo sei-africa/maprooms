@@ -924,14 +924,43 @@ stations_data:
 
 forecast_data:
     seasonal:
-        rainfall:
-            dir: /data/maprooms/DATA/FORECASTS/SEASONAL_PRECIP
-            lon: "X"
-            lat: "Y"
-        temperature:
-            dir: /data/maprooms/DATA/FORECASTS/SEASONAL_TEMP
-            lon: "X"
-            lat: "Y"
+        pycpt:
+            rainfall:
+                dir: /data/maprooms/DATA/FORECASTS/PYCPT/SEASONAL_PRECIP
+                lon: "X"
+                lat: "Y"
+            temperature:
+                dir: /data/maprooms/DATA/FORECASTS/PYCPT/SEASONAL_TEMP
+                lon: "X"
+                lat: "Y"
+        wass2s:
+            rainfall:
+                dir: /data/maprooms/DATA/FORECASTS/WASS2S/SEASONAL_PRECIP
+                lon: "X"
+                lat: "Y"
+            temperature:
+                dir: /data/maprooms/DATA/FORECASTS/WASS2S/SEASONAL_TEMP
+                lon: "X"
+                lat: "Y"
+    monthly:
+        pycpt:
+            rainfall:
+                dir: /data/maprooms/DATA/FORECASTS/PYCPT/MONTHLY_PRECIP
+                lon: "X"
+                lat: "Y"
+            temperature:
+                dir: /data/maprooms/DATA/FORECASTS/PYCPT/MONTHLY_TEMP
+                lon: "X"
+                lat: "Y"
+        wass2s:
+            rainfall:
+                dir: /data/maprooms/DATA/FORECASTS/WASS2S/MONTHLY_PRECIP
+                lon: "X"
+                lat: "Y"
+            temperature:
+                dir: /data/maprooms/DATA/FORECASTS/WASS2S/MONTHLY_TEMP
+                lon: "X"
+                lat: "Y"
     tendays:
         dir: /data/maprooms/DATA/FORECASTS/TEN_DAYS
         dimname:

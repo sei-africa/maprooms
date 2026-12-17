@@ -1,4 +1,5 @@
 function userAccount(dataUser, pageCtrl) {
+    const hasDataAccess = DATA_ACCESS_ROLES.includes(dataUser.role);
     var divUser = $('<div>');
     var table = $('<table>').css({
         'border-collapse': 'separate',
@@ -9,6 +10,7 @@ function userAccount(dataUser, pageCtrl) {
         'institution', 'role', 'access', 'expiry'
     ];
     for (var key of keysText) {
+        if (key === 'access' && !hasDataAccess) continue;
         var row = $('<tr>');
         var label = pageCtrl.user_form[key].text;
         var value = dataUser[key];
@@ -19,6 +21,8 @@ function userAccount(dataUser, pageCtrl) {
         $('<td>').text(value).appendTo(row);
         table.append(row);
     }
+
+    if (!hasDataAccess) return divUser.append(table);
 
     var row = $('<tr>');
     var label = pageCtrl.user_form['extract'].text;
@@ -54,7 +58,7 @@ function userAccount(dataUser, pageCtrl) {
         'class': 'btn btn-primary',
         text: JS_TEXT.api.btn,
         click: () => {
-            generate_api_key(dataUser.username);
+            generate_api_key();
         }
     }).appendTo(td_api);
     table.append(row);
@@ -89,11 +93,10 @@ function validate_password() {
     return true;
 }
 
-function generate_api_key(username) {
+function generate_api_key() {
     var endpoint = createEndpoint('auth', 'new_api_key');
     $.ajax({
         dataType: 'json',
-        data: { username: username },
         url: endpoint,
         success: (json) => {
             $('#api-key').text(json.api_key);
@@ -113,7 +116,6 @@ function changePasswordPost() {
     $('.required-field').remove();
 
     var data = {
-        'username': DATA_USERS.username,
         'password': $('#password').val()
     }
 

@@ -1,5 +1,5 @@
 from datetime import datetime as dt
-from .users import _getUserDataAPIKey
+from .users import DATA_ACCESS_ROLES, _getUserDataAPIKey
 
 def checkUserDataAPIKey(params, request, download_type):
     ret = _checkAPIKey(params, request, download_type)
@@ -50,6 +50,9 @@ def _checkUserExpiry(user_data):
 def _checkDataAccess(user_data, download_type):
     msg = 'You do not have the necessary permissions to access this dataset'
     out_no = {'status': -1, 'message': msg, 'code': 401}
+
+    if user_data.get('role') not in DATA_ACCESS_ROLES:
+        return out_no
 
     if download_type == 'rawdata':
         if user_data['access'] != 'all':

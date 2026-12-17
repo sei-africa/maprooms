@@ -110,7 +110,7 @@
                                 </li>
                                 <!--  -->
                                 <!--  -->
-                                {% if session.data.role == 'admin' %}
+                                {% if session.data.role in ['admin', 'datau'] %}
                                 <li>
                                     <a class="dropdown-item" href="{{ url_for('admin.upload_forecasts') }}">{{ pageText.menu.upload_forecasts.text }} </a>
                                 </li>
@@ -125,6 +125,8 @@
                                     <hr class="dropdown-divider">
                                 </li>
                                 <!--  -->
+                                {% endif %}
+                                {% if session.data.role in ['admin', 'editmaps'] %}
                                 <li>
                                     <a class="dropdown-item" href="{{ url_for('admin.edit_maprooms') }}">{{ pageText.menu.edit_maprooms.text }} </a>
                                 </li>

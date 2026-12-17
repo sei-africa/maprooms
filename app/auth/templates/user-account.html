@@ -57,5 +57,7 @@
 {% include 'user-block-js.html' %}
 <script type="text/javascript" src="{{ url_for('auth.static', filename='js/user-account.js') }}"></script>
 <script type="text/javascript" src="{{ url_for('auth.static', filename='js/user-information.js') }}"></script>
+{% if dataUser.role in dataAccessRoles %}
 <script type="text/javascript" src="{{ url_for('auth.static', filename='js/user-uploadfiles.js') }}"></script>
+{% endif %}
 {% endblock %}

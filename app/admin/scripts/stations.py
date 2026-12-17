@@ -6,6 +6,7 @@ from datetime import datetime
 
 from werkzeug.utils import secure_filename
 from app.scripts._global import GLOBAL_CONFIG
+from .cdtdata import read_cdt_stations_data
 
 STATION_OBSERVATION_FILENAME = re.compile(
     r'^(precip|tmax|tmin|tmean|rhmin|rhmax|rhmean)_(\d{8})_(\d{8})\.csv$'
@@ -29,58 +30,29 @@ def _validate_station_observation_file(upload):
         return 'invalid_dates'
     return None
 
-def _is_number(value):
-    try:
-        number = float(value)
-        return number == number and number not in (float('inf'), float('-inf'))
-    except (TypeError, ValueError):
-        return False
-
-def _is_observation(value):
-    return value == '' or _is_number(value)
-
 def _validate_cdt_station_data(upload):
     filename_match = STATION_OBSERVATION_FILENAME.fullmatch(upload.filename)
     filename_start = datetime.strptime(filename_match.group(2), '%Y%m%d')
     filename_end = datetime.strptime(filename_match.group(3), '%Y%m%d')
 
     try:
-        content = upload.stream.read().decode('utf-8-sig')
-        upload.stream.seek(0)
-        rows = [
-            [value.strip() for value in row]
-            for row in csv.reader(io.StringIO(content))
-        ]
-    except (UnicodeDecodeError, csv.Error, OSError):
-        return 'invalid_cdt_format'
-
-    if len(rows) < 4:
-        return 'invalid_cdt_format'
-
-    column_count = len(rows[0])
-    if column_count < 2 or any(len(row) != column_count for row in rows):
-        return 'invalid_cdt_format'
-
-    station_ids = rows[0][1:]
-    if any(not station_id for station_id in station_ids):
-        return 'invalid_cdt_format'
-    if len(set(station_ids)) != len(station_ids):
-        return 'invalid_cdt_format'
-
-    if not all(_is_number(value) for value in rows[1][1:]):
-        return 'invalid_cdt_format'
-    if not all(_is_number(value) for value in rows[2][1:]):
+        stream = io.TextIOWrapper(upload.stream, encoding='utf-8-sig', newline='')
+        try:
+            station_data = read_cdt_stations_data(stream)
+        finally:
+            # Leave the original bytes available for upload.save().
+            stream.detach()
+            upload.stream.seek(0)
+    except (ValueError, csv.Error, OSError):
         return 'invalid_cdt_format'
 
     dates = []
-    for row in rows[3:]:
-        if re.fullmatch(r'\d{8}', row[0]) is None:
+    for label in station_data['dates']:
+        if len(label) != 8:
             return 'invalid_cdt_format'
         try:
-            date = datetime.strptime(row[0], '%Y%m%d')
+            date = datetime.strptime(label, '%Y%m%d')
         except ValueError:
-            return 'invalid_cdt_format'
-        if not all(_is_observation(value) for value in row[1:]):
             return 'invalid_cdt_format'
         dates.append(date)
 

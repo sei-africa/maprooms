@@ -86,7 +86,9 @@ function userListTable(data, date, pageCtrl) {
         for (var kk of keys) {
             var txt;
             var vv = data[i][kk];
-            if (kk === 'extract') {
+            if (!DATA_ACCESS_ROLES.includes(data[i].role) && ['access', 'extract', 'analysis'].includes(kk)) {
+                txt = '—';
+            } else if (kk === 'extract') {
                 var extract = pageCtrl.extraction_support;
                 var k_ext = Object.keys(extract);
                 if (data[i].role === 'admin') {
@@ -368,42 +370,26 @@ function setUserForm(divParent, pageCtrl, dataUser) {
     var divL = divParent + '-';
     var divP = '#' + divL;
     $(divP + 'role').on('change', function() {
-        var role = $(divP + 'role option:selected').val();
-        if (role === 'admin') {
-            $(divP + 'access').val('all');
-            $('label[for="' + divL + 'access"]').hide();
-            $(divP + 'access').hide();
-            for (var item of ['extraction_support', 'analysis']) {
-                for (var kk in pageCtrl[item]) {
-                    $(divP + kk).prop('checked', true);
-                }
-            }
-            $(divP + 'expiry').val('2100-01-01');
-            $('label[for="' + divL + 'expiry"]').hide();
-            $(divP + 'expiry').hide();
-            $('#' + divParent + ' .register-user-chekbox').hide();
-        } else {
-            $(divP + 'access').val(dataUser.access);
-            $('label[for="' + divL + 'access"]').show();
-            $(divP + 'access').show();
-            $(divP + 'expiry').val(dataUser.expiry);
-            $('label[for="' + divL + 'expiry"]').show();
-            $(divP + 'expiry').show();
-            $('#' + divParent + ' .register-user-chekbox').show();
-            for (var item of ['extraction_support', 'analysis']) {
-                for (var kk in pageCtrl[item]) {
-                    var d_item = item == 'analysis' ? 'analysis' : 'extract';
-                    var check = dataUser[d_item].includes(kk);
-                    $(divP + kk).prop('checked', check);
-                }
-            }
+        var role = this.value;
+        var isAdmin = role === 'admin';
+        var isUser = role === 'user';
+        var defaults = DATA_ACCESS_ROLES.includes(dataUser.role) ? dataUser : DATA_USERS;
+
+        $(divP + 'expiry').val(isAdmin ? '2100-01-01' : dataUser.expiry);
+        $(divP + 'expiry').toggle(!isAdmin);
+        $('label[for="' + divL + 'expiry"]').toggle(!isAdmin);
+        $(divP + 'access').toggle(isUser);
+        $('label[for="' + divL + 'access"]').toggle(isUser);
+        $('#' + divParent + ' .register-user-chekbox').toggle(isUser);
+
+        for (var key in pageCtrl.extraction_support) {
+            $(divP + key).prop('checked', isAdmin || (isUser && defaults.extract.includes(key)));
         }
+        $(divP + 'access').val(isAdmin ? 'all' : isUser ? defaults.access : null).trigger('change');
     });
-    $(divP + 'role').trigger('change');
-    // 
     $(divP + 'access').on('change', function() {
         var access = $(divP + 'access option:selected').val();
-        if (access === 'climatology') {
+        if (!access || access === 'climatology') {
             for (var kk in pageCtrl.analysis) {
                 $(divP + kk).prop('checked', false);
             }
@@ -421,7 +407,7 @@ function setUserForm(divParent, pageCtrl, dataUser) {
             }
         }
     });
-    $(divP + 'access').trigger('change');
+    $(divP + 'role').trigger('change');
 }
 
 function resetUserForm(divParent, pageCtrl, dataUser) {
@@ -434,7 +420,7 @@ function resetUserForm(divParent, pageCtrl, dataUser) {
             $(divP + key).val('');
         }
         if (key === 'role') {
-            $(divP + key).val('user');
+            $(divP + key).val('user').trigger('change');
         }
         if (key === 'access') {
             $(divP + key).val('climatology');
@@ -587,8 +573,14 @@ function getDataUserForm(divParent, pageCtrl, userID) {
     }
 
     dataUser.role = $(divP + 'role option:selected').val();
-    dataUser.access = $(divP + 'access option:selected').val();
     dataUser.expiry = $(divP + 'expiry').val();
+    if (!DATA_ACCESS_ROLES.includes(dataUser.role)) {
+        dataUser.access = 'none';
+        dataUser.extract = [];
+        dataUser.analysis = [];
+        return dataUser;
+    }
+    dataUser.access = $(divP + 'access option:selected').val();
 
     var extract_keys = Object.keys(pageCtrl.extraction_support);
     var extract = extract_keys.filter(x => $(divP + 'div-extraction_support ' + divP + x).is(':checked'));
@@ -642,7 +634,9 @@ function displayUserReply(dataUser, pageCtrl) {
     $('<hr>').appendTo(divReply);
     var divTmp = $('<div>').appendTo(divReply);
     var ul = $('<ul>').addClass('list-group').appendTo(divTmp);
-    for (var key of ['role', 'access', 'expiry']) {
+    const hasDataAccess = DATA_ACCESS_ROLES.includes(dataUser.role);
+    var fields = hasDataAccess ? ['role', 'access', 'expiry'] : ['role', 'expiry'];
+    for (var key of fields) {
         if (key === 'role') {
             var valRole = pageCtrl.user_role[dataUser[key]];
         } else if (key === 'access') {
@@ -654,6 +648,7 @@ function displayUserReply(dataUser, pageCtrl) {
             .html('<strong>' + pageCtrl.user_form[key].text +
                 ':</strong> ' + valRole);
     }
+    if (!hasDataAccess) return divReply;
     // 
     $('<hr>').appendTo(divReply);
     var divTmp = $('<div>').appendTo(divReply);

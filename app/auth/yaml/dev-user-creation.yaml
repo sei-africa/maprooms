@@ -5,6 +5,12 @@ user_role:
     admin: 
         en: Administrator
         fr: Administrateurr
+    datau:
+        en: Data Upload
+        fr: Importation de données
+    editmaps:
+        en: Maprooms Editor
+        fr: Éditeur de maprooms
 user_access:
     all: 
         en: All Data

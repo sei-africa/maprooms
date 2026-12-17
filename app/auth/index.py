@@ -3,10 +3,12 @@ from flask import (
     render_template,
     request,
     g,
+    abort,
     flash,
+    redirect,
+    url_for,
     session
 )
-from flask import current_app as app
 
 import json
 from functools import wraps
@@ -17,7 +19,6 @@ from app.scripts._global import (
     GLOBAL_CONFIG,
     selected_language
 )
-from app.scripts._cache import cache
 from app.scripts.maproom_items import (
     load_maproom_items,
     load_navigation_items,
@@ -32,6 +33,11 @@ auth = Blueprint(
     static_folder = 'static',
     static_url_path = '/static/auth'
 )
+
+ROLE_HOME = {
+    'datau': 'admin.upload_stations',
+    'editmaps': 'admin.edit_maprooms'
+}
 
 pyText = auth_message_text()
 
@@ -54,6 +60,8 @@ def render_template_main(error_login):
     )
 
 def render_template_user(user_page, dataUser):
+    if 'lang_code' in request.args:
+        selected_language(request.args['lang_code'])
     page_contorl = page_control_musers()
     mapNav = load_navigation_items([user_page])
     pageText = load_maproom_page_text(
@@ -69,34 +77,53 @@ def render_template_user(user_page, dataUser):
         mapNav=mapNav,
         pageText=pageText,
         pageCtrl = page_contorl,
+        dataAccessRoles=DATA_ACCESS_ROLES,
         pageType='user'
     )
 
 def login_required(f):
     @wraps(f)
     def wrap(*args, **kwargs):
-        if 'logged_in' in session:
-            return f(*args, **kwargs)
-        else:
-            flash(pyText['login0'], 'warning')
-            g.dataUser = {'uid': -1}
-            return render_template_main(True)
+        data = session.get('data')
+        if session.get('logged_in') is True and data:
+            # Recheck the role so an existing session cannot retain revoked access.
+            user = getUserData(data['username'])[0]
+            if (user.get('uid') == data['uid'] and user['role'] == data['role']
+                    and user['expiry'] > dt.today().strftime('%Y-%m-%d')):
+                g.current_user = user
+                return f(*args, **kwargs)
+
+        session.clear()
+        flash(pyText['login0'], 'warning')
+        g.dataUser = {'uid': -1}
+        return render_template_main(True)
 
     return wrap
 
-_dataUser = {}
-@cache.cached(timeout=60, key_prefix='userlang_')
+def roles_required(*allowed_roles):
+    def decorator(f):
+        @login_required
+        @wraps(f)
+        def wrap(*args, **kwargs):
+            role = g.current_user['role']
+            if role not in allowed_roles:
+                if request.method == 'GET' and role in ROLE_HOME:
+                    return redirect(url_for(ROLE_HOME[role]))
+                abort(403)
+            return f(*args, **kwargs)
+        return wrap
+    return decorator
+
 @auth.route('/set_languages_user')
 def set_languages_user():
-    lang_code = request.args.get('lang_code')
-    selected_language(lang_code)
-    user_page = request.args.get('user_page')
-    return render_template_user(
-        user_page, _dataUser[user_page]
-    )
+    pages = {'user-account': user_account, 'users-management': users_management}
+    view = pages.get(request.args.get('user_page'))
+    if view is None:
+        abort(404)
+    return view()
 
 @auth.route('/users_management')
-@login_required
+@roles_required('admin')
 def users_management():
     date = dt.today()
     date = date + timedelta(days=1)
@@ -114,24 +141,21 @@ def users_management():
         'analysis': [],
         'uid': -1
     }
-    _dataUser['users-management'] = dataUser
 
     return render_template_user('users-management', dataUser)
 
 @auth.route('/user_account')
-@cache.cached(timeout=60, key_prefix='user_')
 @login_required
 def user_account():
-    username = session['data']['username']
-    dataUser = getUserData(username)[0]
-    for col in ['multipoints', 'shapefiles', 'geojson']:
-        dataUser[col] = getFilesUserData(username, col)
-    _dataUser['user-account'] = dataUser
+    dataUser = g.current_user
+    if dataUser['role'] in DATA_ACCESS_ROLES:
+        for col in ['multipoints', 'shapefiles', 'geojson']:
+            dataUser[col] = getFilesUserData(dataUser['username'], col)
 
     return render_template_user('user-account', dataUser)
 
 @auth.route('/createUser', methods=['POST'])
-@login_required
+@roles_required('admin')
 def createUser():
     dataUser = request.get_json()
     try:
@@ -145,7 +169,7 @@ def createUser():
     return json.dumps(out)
 
 @auth.route('/deleteUser', methods=['POST'])
-@login_required
+@roles_required('admin')
 def deleteUser():
     data = request.get_json()
     try:
@@ -155,7 +179,7 @@ def deleteUser():
         return json.dumps({'message': str(e), 'code': 'error'})
 
 @auth.route('/getUserList', methods = ['POST'])
-@login_required
+@roles_required('admin')
 def getUserList():
     try:
         out = getAllUsersList()
@@ -166,7 +190,7 @@ def getUserList():
         return json.dumps({'status': -1, 'message': str(e)})
 
 @auth.route('/getUserInfo')
-@login_required
+@roles_required('admin')
 def getUserInfo():
     username = request.args.get('username')
     try:
@@ -185,6 +209,7 @@ def loginUser():
     password = request.form['password']
     # remember = True if request.form.get('remember') else False
     session['logged_in'] = False
+    session.pop('data', None)
     g.dataUser = {'uid': -1}
     try:
         ret = loginProc(username, password)
@@ -204,9 +229,12 @@ def loginUser():
                 'extract': dataUser['extract'],
                 'analysis': dataUser['analysis'],
                 'uid': dataUser['uid'],
-                'api_key': dataUser['api_key']
+                'api_key': dataUser.get('api_key')
             }
             g.dataUser = session['data']
+            home = ROLE_HOME.get(dataUser['role'])
+            if home:
+                return redirect(url_for(home))
             return render_template_main(False)
     except Exception as e:
         flash(str(e), 'error')
@@ -223,16 +251,16 @@ def logoutUser():
     return render_template_main(False)
 
 @auth.route('/new_api_key')
-@login_required
+@roles_required(*DATA_ACCESS_ROLES)
 def new_api_key():
-    username = request.args.get('username')
-    pyobj = sql_generateAPIKey(username)
+    pyobj = sql_generateAPIKey(g.current_user['username'])
     return json.dumps(pyobj)
 
 @auth.route('/change_password', methods = ['POST'])
 @login_required
 def change_password():
     user = request.get_json()
+    user['username'] = g.current_user['username']
     pyobj = changePassword(user)
     return json.dumps(pyobj)
 
@@ -243,7 +271,7 @@ def forgot_password():
     return render_template_main(False)
 
 @auth.route('/upload_user_files', methods = ['POST'])
-@login_required
+@roles_required(*DATA_ACCESS_ROLES)
 def upload_user_files():
     username = session['data']['username']
     colname = request.form['colname']
@@ -257,7 +285,7 @@ def upload_user_files():
     return json.dumps(pyobj)
 
 @auth.route('/delete_user_files')
-@login_required
+@roles_required(*DATA_ACCESS_ROLES)
 def delete_user_files():
     username = session['data']['username']
     userfile = request.args.get("file")
