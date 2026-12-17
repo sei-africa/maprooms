@@ -1,4 +1,5 @@
 <script type="text/javascript">
+const DATA_ACCESS_ROLES = {{ dataAccessRoles | tojson }};
 var DATA_USERS = JSON.parse('{{ dataUser | tojson }}');
 var MTO_INIT = JSON.parse('{{ metInfo | tojson }}');
 var PAGE_CTRL = JSON.parse('{{ pageCtrl | tojson }}');

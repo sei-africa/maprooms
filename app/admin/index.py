@@ -3,19 +3,15 @@ from flask import (
     render_template,
     request,
     g,
-    flash,
-    session
+    abort
 )
-from flask import current_app as app
 import json
 
-from app.auth.index import login_required
-from app.auth.scripts.users import getUserData
+from app.auth.index import roles_required
 from app.scripts._global import (
     GLOBAL_CONFIG,
     selected_language
 )
-from app.scripts._cache import cache
 from app.scripts.maproom_items import (
     load_navigation_items,
     load_maproom_page_text,
@@ -31,7 +27,9 @@ admin_bp = Blueprint(
     static_url_path='/static/admin',
 )
 
-def render_template_admin_page(admin_page, dataUser):
+def render_template_admin_page(admin_page):
+    if 'lang_code' in request.args:
+        selected_language(request.args['lang_code'])
     page_contorl = page_control_admin(admin_page)
     mapNav = load_navigation_items([admin_page])
     nav_path = ['admin', admin_page]
@@ -39,7 +37,7 @@ def render_template_admin_page(admin_page, dataUser):
     pageText['admin_page'] = admin_page
     return render_template(
         f'{admin_page}.html',
-        dataUser = dataUser,
+        dataUser=g.current_user,
         langUser=GLOBAL_CONFIG['language'],
         metInfo = GLOBAL_CONFIG['metInfo'],
         dataInfo=g.dataInfoCoverage,
@@ -50,26 +48,22 @@ def render_template_admin_page(admin_page, dataUser):
         urlArgs=_url_args_nav_path(nav_path)
     )
 
-_dataUser = {}
-@cache.cached(timeout=60, key_prefix='adminlang_')
 @admin_bp.route('/set_languages_admin')
 def set_languages_admin():
-    lang_code = request.args.get('lang_code')
-    selected_language(lang_code)
-    admin_page = request.args.get('admin_page')
-    return render_template_admin_page(
-        admin_page, _dataUser[admin_page]
-    )
+    pages = {
+        'upload-forecasts': upload_forecasts,
+        'upload-stations': upload_stations,
+        'edit-maprooms': edit_maprooms
+    }
+    view = pages.get(request.args.get('admin_page'))
+    if view is None:
+        abort(404)
+    return view()
 
 @admin_bp.route('/upload_forecasts')
-@login_required
+@roles_required('admin', 'datau')
 def upload_forecasts():
-    username = session['data']['username']
-    dataUser = getUserData(username)[0]
-    _dataUser['upload-forecasts'] = dataUser
-    return render_template_admin_page(
-        'upload-forecasts', dataUser
-    )
+    return render_template_admin_page('upload-forecasts')
 
 def _upload_forecast_files(forecast_type):
     variable = request.form.get('variable') if forecast_type == 'seasonal' else None
@@ -81,32 +75,27 @@ def _upload_forecast_files(forecast_type):
     return json.dumps(result)
 
 @admin_bp.route('/upload_seasonal_forecast', methods=['POST'])
-@login_required
+@roles_required('admin', 'datau')
 def upload_seasonal_forecast():
     return _upload_forecast_files('seasonal')
 
 @admin_bp.route('/upload_tendays_forecast', methods=['POST'])
-@login_required
+@roles_required('admin', 'datau')
 def upload_tendays_forecast():
     return _upload_forecast_files('tendays')
 
 @admin_bp.route('/upload_monthly_forecast', methods=['POST'])
-@login_required
+@roles_required('admin', 'datau')
 def upload_monthly_forecast():
     return _upload_forecast_files('monthly')
 
 @admin_bp.route('/upload_stations')
-@login_required
+@roles_required('admin', 'datau')
 def upload_stations():
-    username = session['data']['username']
-    dataUser = getUserData(username)[0]
-    _dataUser['upload-stations'] = dataUser
-    return render_template_admin_page(
-        'upload-stations', dataUser
-    )
+    return render_template_admin_page('upload-stations')
 
 @admin_bp.route('/upload_station_observation', methods=['POST'])
-@login_required
+@roles_required('admin', 'datau')
 def upload_station_observation():
     result = saveStationObservationFile(request.files.get('file'))
     message_key = result.pop('message_key')
@@ -114,11 +103,6 @@ def upload_station_observation():
     return json.dumps(result)
 
 @admin_bp.route('/edit_maprooms')
-@login_required
+@roles_required('admin', 'datau', 'editmaps')
 def edit_maprooms():
-    username = session['data']['username']
-    dataUser = getUserData(username)[0]
-    _dataUser['edit-maprooms'] = dataUser
-    return render_template_admin_page(
-        'edit-maprooms', dataUser
-    )
+    return render_template_admin_page('edit-maprooms')

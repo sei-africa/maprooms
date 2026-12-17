@@ -2,8 +2,8 @@ navigation_label:
     en: Station observation upload types
     fr: Types d'importation des observations des stations
 upload_manual_observations:
-    en: Upload manual observation data
-    fr: Importer des données d'observation manuelles
+    en: Upload daily manual observation data
+    fr: Importer des données journalières d'observation manuelles
 choose_file:
     en: Choose one CSV file
     fr: Choisir un fichier CSV
