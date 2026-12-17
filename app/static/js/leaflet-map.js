@@ -1699,7 +1699,7 @@ function displayMapRegions(map = MAP_BE) {
                 region.features = region.features.filter(x => x.properties.field === region_sel);
                 const bounds = json.data.bounds;
                 maskImageMapRegions(json.data, region).then(masked => {
-                    const options = { fitbounds: true };
+                    const options = { fitbounds: false };
                     leafletRasterImage(masked, bounds, options, map);
                 });
             });
@@ -1807,7 +1807,7 @@ function displayMapRegions(map = MAP_BE) {
             region.features = region.features.filter(x => x.properties.field === region_sel);
             const bounds = json.data.bounds;
             maskImageMapRegions(json.data, region).then(masked => {
-                const options = { fitbounds: true };
+                const options = { fitbounds: false };
                 leafletRasterImage(masked, bounds, options, map);
             });
         });
