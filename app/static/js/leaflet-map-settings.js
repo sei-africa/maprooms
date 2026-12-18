@@ -781,6 +781,7 @@ function queryParamsClimateSeasFcstMap(time_res) {
     query.dataset = DATA_SET.use;
     query.map_variable = $(`#${time_res}-map-variable`).val();
     query.variable = query.map_variable;
+    query.source = $(`#${time_res}-forecast-source`).val() || 'pycpt';
 
     query.year = $(`#${time_res}-forecast-issued-year`).val();
     query.issued = $(`#${time_res}-forecast-issued-month`).val();
@@ -814,10 +815,10 @@ function displayClimateSeasFcstMap(time_res, options, map) {
         return false;
     }
 
-    const endpoint = createEndpoint(
-        'climate_forecast',
-        'climate_forecast_seas_map'
-    );
+    const endpointName = time_res === 'monthly'
+        ? 'climate_forecast_monthly_map'
+        : 'climate_forecast_seas_map';
+    const endpoint = createEndpoint('climate_forecast', endpointName);
 
     const request = ajaxLeafletMap(
         endpoint,

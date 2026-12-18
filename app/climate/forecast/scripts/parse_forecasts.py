@@ -1,108 +1,139 @@
-import os
 import calendar
+import os
+
 from app.scripts.util import load_yaml_file
 
-def parse_seasonal_forecast_dirs(fcst_dir):
+
+def _directory_names(path):
+    return sorted(
+        name
+        for name in os.listdir(path)
+        if os.path.isdir(os.path.join(path, name))
+    )
+
+
+def _target_months(target, short_months):
+    months = target.split('-')
+    if any(month not in short_months for month in months):
+        raise ValueError(f'Invalid forecast target directory: {target}')
+    return [short_months.index(month) for month in months]
+
+
+def _default_target(targets, issued_month, temporal_resolution):
+    short_months = list(calendar.month_abbr)[1:]
+    issued_index = short_months.index(issued_month)
+    valid_targets = []
+    for target in targets:
+        indices = _target_months(target, short_months)
+        if temporal_resolution == 'monthly' and len(indices) != 1:
+            continue
+        if temporal_resolution == 'seasonal' and len(indices) < 2:
+            continue
+        lead = (indices[0] - issued_index) % 12
+        duration = ((indices[-1] - indices[0]) % 12) + 1
+        sort_key = (
+            (lead, target)
+            if temporal_resolution == 'monthly'
+            else (duration, lead, target)
+        )
+        valid_targets.append((sort_key, target))
+
+    if not valid_targets:
+        raise ValueError(
+            f'No valid {temporal_resolution} forecast target found.'
+        )
+    valid_targets.sort()
+    return valid_targets[0][1]
+
+
+def parse_forecast_dirs(fcst_dir, temporal_resolution):
+    if temporal_resolution not in ('seasonal', 'monthly'):
+        raise ValueError(
+            f'Unknown forecast temporal resolution: {temporal_resolution}'
+        )
+
     full_months = list(calendar.month_name)[1:]
     short_months = list(calendar.month_abbr)[1:]
     year_dirs = [
-        d for d in os.listdir(fcst_dir)
-        if os.path.isdir(
-            os.path.join(fcst_dir, d)
-        )
+        year
+        for year in _directory_names(fcst_dir)
+        if year.isdigit() and len(year) == 4
     ]
-    if len(year_dirs) == 0:
+    if not year_dirs:
         raise ValueError('No years directory found')
 
     out = {'years': year_dirs, 'forecast': {}}
-
     for year in year_dirs:
-        out['forecast'][year] = {}
-        year_pth = os.path.join(fcst_dir, year)
+        year_path = os.path.join(fcst_dir, year)
         issued_dirs = [
-            d for d in os.listdir(year_pth)
-            if os.path.isdir(
-                os.path.join(year_pth, d)
-            )
+            month
+            for month in _directory_names(year_path)
+            if month in short_months
         ]
-        if len(issued_dirs) == 0:
+        if not issued_dirs:
             raise ValueError(
-                f'No seasonal forecast found, year: {year}'
+                f'No {temporal_resolution} forecast found, year: {year}'
             )
 
-        tmp_issue = []
-        for i, v in enumerate(short_months):
-            if v in issued_dirs:
-                tmp_issue += [{'val': v, 'text': full_months[i]}]
-
-        tmp_target = {}
-        for issue in issued_dirs:
-            issue_pth = os.path.join(year_pth, issue)
-            target_dirs = [
-                d for d in os.listdir(issue_pth)
-                if os.path.isdir(
-                    os.path.join(issue_pth, d)
-                )
-            ]
-            if len(target_dirs) == 0:
+        issued = [
+            {
+                'val': month,
+                'text': full_months[short_months.index(month)],
+            }
+            for month in short_months
+            if month in issued_dirs
+        ]
+        targets = {}
+        for month in issued_dirs:
+            issue_path = os.path.join(year_path, month)
+            target_dirs = _directory_names(issue_path)
+            if not target_dirs:
                 raise ValueError(
-                    f'No target directory found, issued month: {issue}'
+                    f'No target directory found, issued month: {month}'
                 )
-            tmp_target[issue] = target_dirs
+            targets[month] = target_dirs
 
-        out['forecast'][year]['issued'] = tmp_issue
-        out['forecast'][year]['targets'] = tmp_target
+        out['forecast'][year] = {
+            'issued': issued,
+            'targets': targets,
+        }
 
-    years = [int(y) for y in out['years']]
-    ymax = max(years)
-    issued = out['forecast'][str(ymax)]['issued']
-    imon = [short_months.index(v['val']) for v in issued]
-    mmax = short_months[max(imon)]
-    targets = out['forecast'][str(ymax)]['targets'][mmax]
-    mlen = []
-    for t in targets:
-        mo = []
-        for m in t.split('-'):
-            mo += [short_months.index(m)]
-        if mo[0] < mo[1]:
-            d = (mo[1] - mo[0]) + 1
-        else:
-            d = ((mo[1] - mo[0]) + 1) % 12
-        mlen += [d]
-    trgt = targets[mlen.index(min(mlen))]
-
+    latest_year = max(year_dirs, key=int)
+    issued = out['forecast'][latest_year]['issued']
+    latest_issued = max(
+        (item['val'] for item in issued),
+        key=short_months.index,
+    )
+    targets = out['forecast'][latest_year]['targets'][latest_issued]
     out['display'] = {
-        'year': ymax,
-        'month': mmax,
-        'target': trgt
+        'year': int(latest_year),
+        'month': latest_issued,
+        'target': _default_target(
+            targets, latest_issued, temporal_resolution
+        ),
     }
-
     return out
 
+
+def parse_seasonal_forecast_dirs(fcst_dir):
+    return parse_forecast_dirs(fcst_dir, 'seasonal')
+
+
+def parse_monthly_forecast_dirs(fcst_dir):
+    return parse_forecast_dirs(fcst_dir, 'monthly')
+
+
 def parse_tendays_forecast_dirs(fcst_dir):
-    issued_dirs = [
-        d for d in os.listdir(fcst_dir)
-        if os.path.isdir(
-            os.path.join(fcst_dir, d)
-        )
-    ]
+    issued_dirs = _directory_names(fcst_dir)
+    if not issued_dirs:
+        raise ValueError('No 10-days forecast found')
 
-    if len(issued_dirs) == 0:
-        raise ValueError(
-            'No 10-days forecast found'
-        )
-    issued_dirs.sort()
-    info_pth = os.path.join(
-        fcst_dir, issued_dirs[-1], 'info.yaml'
-    )
-    info = load_yaml_file(info_pth)
-
-    # disp_key = ['issued_date', 'start_date', 'end_date']
-    # display = {k: info[k] for k in disp_key}
-    info_key = ['spatial_resolution', 'spatial_coverage']
-    info_var = {k: info[k] for k in info_key}
+    info_path = os.path.join(fcst_dir, issued_dirs[-1], 'info.yaml')
+    info = load_yaml_file(info_path)
+    info_keys = ['spatial_resolution', 'spatial_coverage']
+    info_var = {key: info[key] for key in info_keys}
     info_var['temporal_coverage'] = {
         'start': issued_dirs[0],
-        'end': issued_dirs[-1]
+        'end': issued_dirs[-1],
     }
     return {'info': info_var, 'issued': issued_dirs}

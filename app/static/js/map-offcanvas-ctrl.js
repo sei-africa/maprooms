@@ -1081,6 +1081,13 @@ function setProjectionSpiSeasonMonths(tempRes) {
 //////////////
 
 function setOffCanvasSeasFcstMapControl(tempRes) {
+    $(`#${tempRes}-forecast-source`)
+        .off('change.seasonalForecast')
+        .on('change.seasonalForecast', function() {
+            return $(`#${tempRes}-map-variable`)
+                .triggerHandler('change');
+        });
+
     $(`#${tempRes}-forecast-type`)
         .off('change.seasonalForecast')
         .on('change.seasonalForecast', function() {
@@ -1117,17 +1124,21 @@ function setOffCanvasSeasFcstMapControl(tempRes) {
         .off('change.seasonalForecast')
         .on('change.seasonalForecast', function() {
             const this_val = $(this).val();
-            setSeasFcstSeasonSelect(tempRes, this_val);
+            const source = $(`#${tempRes}-forecast-source`).val() || 'pycpt';
 
             const fcst_pars = SEAS_FCST.parameters[this_val];
             $(`#${tempRes}-flexible-parameters`).empty();
-            for (const k of SEAS_FCST.order[this_val]) {
+            const parameters = SEAS_FCST.order[this_val].filter((key) => {
+                return source !== 'wass2s' ||
+                    !['probExc', 'probNoExc'].includes(key);
+            });
+            for (const k of parameters) {
                 $(`#${tempRes}-flexible-parameters`).append(
                     $('<option>').text(fcst_pars[k]).val(k)
                 );
             }
             $(`#${tempRes}-flexible-parameters`)
-                .val(SEAS_FCST.order[this_val][0]);
+                .val(parameters[0]);
 
             const proba_thres = SEAS_FCST.proba[this_val];
             $(`#${tempRes}-flexible-proba-thres`).empty();
@@ -1177,7 +1188,14 @@ function setSeasFcstProbaParsVisibility(tempRes, pars) {
 }
 
 function setSeasFcstSeasonSelect(tempRes, variable) {
-    return $.get('/get_seasonal_forecasts_data', { variable: variable }, function(json) {
+    const endpoint = tempRes === 'monthly'
+        ? '/get_monthly_forecasts_data'
+        : '/get_seasonal_forecasts_data';
+    const source = $(`#${tempRes}-forecast-source`).val() || 'pycpt';
+    return $.get(endpoint, {
+        variable: variable,
+        source: source
+    }, function(json) {
         if (json.status !== 0) {
             flashMessage(json.message, 'error');
             return false;
@@ -1199,6 +1217,7 @@ function setSeasFcstSeasonSelect(tempRes, variable) {
 
 function setSeasFcstDefSeasons(tempRes, fcst_obj) {
     const year_id = $(`#${tempRes}-forecast-issued-year`);
+    year_id.empty();
     for (const yr of fcst_obj.years) {
         year_id.append(
             $('<option>').text(yr).val(yr)

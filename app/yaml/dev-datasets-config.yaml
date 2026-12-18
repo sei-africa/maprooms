@@ -968,7 +968,6 @@ forecast_data:
             lat: lat
             time: time
 
-
 climate_projection:
     netcdf_dir: /data/maprooms/DATA/CMIP6_CDS_COMBINED
 

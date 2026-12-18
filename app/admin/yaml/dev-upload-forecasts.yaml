@@ -99,6 +99,9 @@ forecasts:
                 label:
                     en: WASS2S (West-African and Sahel Seasonal to Sub-seasonal)
                     fr: WASS2S (West-African and Sahel Seasonal to Sub-seasonal)
+                issued:
+                    en: Forecast issued
+                    fr: Prévision émise
                 description:
                     en: Select all three required files. The forecast season target must contain all the months for the season with 3 letters for each month and an upper case for the first letter. The forecast year must contain exactly four digits.
                     fr: test wass2s
@@ -162,6 +165,9 @@ forecasts:
                 label:
                     en: WASS2S (West-African and Sahel Seasonal to Sub-seasonal)
                     fr: WASS2S (West-African and Sahel Seasonal to Sub-seasonal)
+                issued:
+                    en: Forecast issued
+                    fr: Prévision émise
                 description:
                     en: Select all three required files. The forecast tagert month (<MON>) must have 3 letters and the first letter must be upper case. The forecast year must contain exactly four digits.
                     fr: Select all three required files. The forecast tagert month (<MON>) must have 3 letters and the first letter must be upper case. The forecast year must contain exactly four digits.
@@ -221,8 +227,17 @@ messages:
         en: The forecast files could not be saved.
         fr: Les fichiers de prévision n'ont pas pu être enregistrés.
     invalid_variable:
-        en: Select a valid seasonal forecast variable.
-        fr: Sélectionnez une variable de prévision saisonnière valide.
+        en: Select a valid forecast variable.
+        fr: Sélectionnez une variable de prévision valide.
+    invalid_source:
+        en: Select a valid forecast source.
+        fr: Sélectionnez une source de prévision valide.
+    invalid_issued:
+        en: Select a valid forecast issuance year and month.
+        fr: Sélectionnez une année et un mois d'émission valides.
+    forecast_year_mismatch:
+        en: The year in the forecast filenames does not match the issuance year in the forecast metadata.
+        fr: L'année des noms de fichiers ne correspond pas à l'année d'émission dans les métadonnées de la prévision.
     seasonal_year_mismatch:
         en: The year in the deterministic forecast filename does not match the year in its S coordinate.
         fr: L'année du nom du fichier de prévision déterministe ne correspond pas à l'année de sa coordonnée S.

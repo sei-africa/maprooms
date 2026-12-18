@@ -8,7 +8,8 @@ from .read_forecasts import (
     read_seasfcst_anomaly_data,
     read_seasfcst_mean,
     read_seasfcst_proba,
-    read_seasfcst_flexible_point
+    read_seasfcst_flexible_point,
+    read_seasfcst_obs_point,
 )
 from app.scripts.imagepng import (
     create_imagePng,
@@ -28,6 +29,14 @@ def climate_forecast_seas_data(params):
         units = None
         pthres = None
         if params['parameter'] in ['probExc', 'probNoExc']:
+            if params.get('source', 'pycpt') == 'wass2s':
+                return {
+                    'status': -1,
+                    'message': (
+                        'WASS2S does not provide prediction-error variance; '
+                        'exceedance probabilities cannot be computed.'
+                    ),
+                }
             data = get_seasonal_probability_map(params)
 
             pthres = params['probaThres']
@@ -79,8 +88,16 @@ def climate_forecast_seas_data(params):
 
 def climate_forecast_seas_df(params):
     if params['chartType'] == 'probability':
-        obs, fcst = read_seasfcst_flexible_point(params)
-        data = seasonal_probability_functions(obs, fcst, params['variable'])
+        if params.get('source', 'pycpt') == 'wass2s':
+            obs = read_seasfcst_obs_point(params)
+            data = observation_probability_functions(
+                obs, params['variable']
+            )
+        else:
+            obs, fcst = read_seasfcst_flexible_point(params)
+            data = seasonal_probability_functions(
+                obs, fcst, params['variable']
+            )
         return {'status': 0, 'data': data}
     elif params['chartType'] == 'tercile':
         fcst_da = read_seasfcst_proba(params)
@@ -91,6 +108,18 @@ def climate_forecast_seas_df(params):
         return {'status': 0, 'data': data}
     else:
         return {'status': -1, 'message': 'Unknown chart type'}
+
+
+def climate_forecast_monthly_data(params):
+    monthly_params = dict(params)
+    monthly_params['temporalRes'] = 'monthly'
+    return climate_forecast_seas_data(monthly_params)
+
+
+def climate_forecast_monthly_df(params):
+    monthly_params = dict(params)
+    monthly_params['temporalRes'] = 'monthly'
+    return climate_forecast_seas_df(monthly_params)
 
 def get_seasonal_probability_map(params):
     obs_da, fcst_ds = read_seasfcst_flexible_data(params)
@@ -188,6 +217,54 @@ def seasonal_probability_functions(
     fcst: xr.Dataset,
     variable: str
 ) -> dict:
+    distribution = _observation_distribution(obs, variable)
+    quantiles = distribution['quantiles']
+    obs_ppf = distribution['parametric']
+
+    fcst_dof = obs['T'].size - 1
+    fcst_mean = fcst['deterministic']
+    fcst_var = fcst['prediction_error_variance']
+    fcst_q, fcst_mu = xr.broadcast(quantiles, fcst_mean)
+    fcst_ppf = xr.apply_ufunc(
+        stats.t.ppf,
+        fcst_q,
+        fcst_dof,
+        kwargs={
+            'loc': fcst_mu,
+            'scale': np.sqrt(fcst_var),
+        },
+    ).rename('fcst_ppf')
+    if variable == 'rainfall':
+        fcst_ppf = fcst_ppf.clip(min=0)
+
+    fcst_pdf = xr.apply_ufunc(
+        stats.t.pdf,
+        fcst_ppf,
+        fcst_dof,
+        kwargs={
+            'loc': fcst_mean,
+            'scale': np.sqrt(fcst_var),
+        },
+    ).rename('fcst_pdf')
+
+    data = _observation_probability_data(distribution, variable)
+    data['cdf']['forecast'] = fcst_ppf.squeeze().values.tolist()
+    data['pdf']['forecast'] = {
+        'x': fcst_ppf.squeeze().values.tolist(),
+        'y': fcst_pdf.squeeze().values.tolist(),
+    }
+    return data
+
+
+def observation_probability_functions(
+    obs: xr.DataArray,
+    variable: str,
+) -> dict:
+    distribution = _observation_distribution(obs, variable)
+    return _observation_probability_data(distribution, variable)
+
+
+def _observation_distribution(obs, variable):
     quantiles = np.arange(1, 512) / 512
     quantiles = xr.DataArray(
         quantiles,
@@ -210,38 +287,8 @@ def seasonal_probability_functions(
         },
     ).rename('obs_ppf')
     obs_quant = obs.quantile(quantiles, dim='T')
-
-    fcst_dof = obs['T'].size - 1
-    fcst_mean = fcst['deterministic']
-    fcst_var = fcst['prediction_error_variance']
-
-    fcst_q, fcst_mu = xr.broadcast(
-        quantiles, fcst_mean
-    )
-    fcst_ppf = xr.apply_ufunc(
-        stats.t.ppf,
-        fcst_q,
-        fcst_dof,
-        kwargs={
-            'loc': fcst_mu,
-            'scale': np.sqrt(fcst_var)
-        }
-    ).rename('fcst_ppf')
-
     if variable == 'rainfall':
-        fcst_ppf = fcst_ppf.clip(min=0)
         obs_ppf = obs_ppf.clip(min=0)
-
-    fcst_pdf = xr.apply_ufunc(
-        stats.t.pdf,
-        fcst_ppf,
-        fcst_dof,
-        kwargs={
-            'loc': fcst_mean,
-            'scale': np.sqrt(fcst_var)
-        }
-    ).rename('fcst_pdf')
-
     obs_pdf = xr.apply_ufunc(
         stats.norm.pdf,
         obs_ppf,
@@ -251,38 +298,50 @@ def seasonal_probability_functions(
         }
     ).rename('obs_pdf')
 
-    probaExc = fcst_ppf['percentile'] * -1 + 1
-    probaExc = probaExc.squeeze().values * 100
+    return {
+        'quantiles': quantiles,
+        'empirical': obs_quant,
+        'parametric': obs_ppf,
+        'pdf': obs_pdf,
+    }
 
-    data = {}
-    data['cdf'] = {
-        'proba': probaExc.tolist(),
-        'forecast': fcst_ppf.squeeze().values.tolist(),
-        'obs_empirical': obs_quant.squeeze().values.tolist(),
-        'obs_parametric': obs_ppf.squeeze().values.tolist()
+
+def _observation_probability_data(distribution, variable):
+    quantiles = distribution['quantiles']
+    proba_exceed = (1 - quantiles).squeeze().values * 100
+    labels = {
+        'rainfall': ('Total Rainfall', 'mm'),
+        'temperature': ('Mean Temperature', '°C'),
     }
-    data['cdf']['info'] = {
-        'variable': 'Total Rainfall',
-        'units': 'mm',
-        'ylab': 'Probability of exceeding'
-    }
-    data['pdf'] = {
-        'proba': probaExc.tolist(),
-        'forecast': {
-            'x': fcst_ppf.squeeze().values.tolist(),
-            'y': fcst_pdf.squeeze().values.tolist()
+    label, units = labels[variable]
+    return {
+        'cdf': {
+            'proba': proba_exceed.tolist(),
+            'obs_empirical': (
+                distribution['empirical'].squeeze().values.tolist()
+            ),
+            'obs_parametric': (
+                distribution['parametric'].squeeze().values.tolist()
+            ),
+            'info': {
+                'variable': label,
+                'units': units,
+                'ylab': 'Probability of exceeding',
+            },
         },
-        'observation': {
-            'x': obs_ppf.squeeze().values.tolist(),
-            'y': obs_pdf.squeeze().values.tolist()
-        }
+        'pdf': {
+            'proba': proba_exceed.tolist(),
+            'observation': {
+                'x': distribution['parametric'].squeeze().values.tolist(),
+                'y': distribution['pdf'].squeeze().values.tolist(),
+            },
+            'info': {
+                'variable': label,
+                'units': units,
+                'ylab': 'Probability density',
+            },
+        },
     }
-    data['pdf']['info'] = {
-        'variable': 'Total Rainfall',
-        'units': 'mm',
-        'ylab': 'Probability density'
-    }
-    return data
 
 def seasonal_probability_tercile(
     fcst_ter: xr.DataArray,
