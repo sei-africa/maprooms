@@ -66,9 +66,16 @@ def upload_forecasts():
     return render_template_admin_page('upload-forecasts')
 
 def _upload_forecast_files(forecast_type):
-    variable = request.form.get('variable') if forecast_type == 'seasonal' else None
+    has_source = forecast_type in ('seasonal', 'monthly')
+    source = request.form.get('source') if has_source else None
+    variable = request.form.get('variable') if has_source else None
+    issued = request.form.get('issued') if source == 'wass2s' else None
     result = saveForecastFiles(
-        request.files.getlist('files'), forecast_type, variable
+        request.files.getlist('files'),
+        forecast_type,
+        source=source,
+        variable=variable,
+        issued=issued,
     )
     message_key = result.pop('message_key')
     result['message'] = page_control_admin('upload-forecasts')['messages'][message_key]
@@ -103,6 +110,6 @@ def upload_station_observation():
     return json.dumps(result)
 
 @admin_bp.route('/edit_maprooms')
-@roles_required('admin', 'datau', 'editmaps')
+@roles_required('admin', 'editmaps')
 def edit_maprooms():
     return render_template_admin_page('edit-maprooms')

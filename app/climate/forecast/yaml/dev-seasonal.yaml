@@ -66,6 +66,18 @@ variables:
             fr: Température
 
 forecasts:
+    source:
+        label:
+            en: Forecast source
+            fr: Source de la prévision
+        select:
+            pycpt:
+                en: PyCPT
+                fr: PyCPT
+            wass2s:
+                en: WASS2S
+                fr: WASS2S
+
     type:
         label:
             en: Forecast type

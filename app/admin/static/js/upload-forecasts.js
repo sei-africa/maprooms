@@ -47,6 +47,19 @@ $(document).ready(function() {
         return $(`#${type}-variable`).val();
     }
 
+    function requiresIssuedMonth(type = selectedType) {
+        return (type === 'seasonal' || type === 'monthly') &&
+            selectedSource(type) === 'wass2s';
+    }
+
+    function updateIssuedMonth() {
+        ['seasonal', 'monthly'].forEach(type => {
+            const required = type === selectedType && requiresIssuedMonth(type);
+            $(`#${type}-issued-container`).toggle(required);
+            $(`#${type}-issued`).prop('required', required);
+        });
+    }
+
     function wass2sFiles(type) {
         const config = forecastConfig[type].sources.wass2s;
         const variable = variableCodes[selectedVariable(type)];
@@ -123,6 +136,7 @@ $(document).ready(function() {
         $(`#${type}-options`).toggle(type === 'seasonal' || type === 'monthly');
         $('.forecast-upload-link').removeClass('active');
         $(`.forecast-upload-link[data-forecast-type="${type}"]`).addClass('active');
+        updateIssuedMonth();
         renderDescription(type);
         renderExamples(type);
     }
@@ -169,6 +183,7 @@ $(document).ready(function() {
 
     $('.forecast-source, .forecast-variable').on('change', function() {
         resetFiles();
+        updateIssuedMonth();
         renderDescription(selectedType);
         renderExamples(selectedType);
     });
@@ -183,6 +198,11 @@ $(document).ready(function() {
     });
 
     $('#upload-forecast-button').on('click', function() {
+        const issuedInput = document.getElementById(`${selectedType}-issued`);
+        if (requiresIssuedMonth() && !issuedInput.checkValidity()) {
+            issuedInput.reportValidity();
+            return;
+        }
         const files = Array.from($('#forecast-files').prop('files'));
         const result = validateFiles(files);
         if (!result.valid) {
@@ -194,6 +214,9 @@ $(document).ready(function() {
         if (forecastConfig[selectedType].sources) {
             data.append('source', selectedSource());
             data.append('variable', selectedVariable());
+        }
+        if (requiresIssuedMonth()) {
+            data.append('issued', issuedInput.value);
         }
         $.ajax({
             type: 'POST',

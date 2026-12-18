@@ -3053,6 +3053,7 @@ function preview_analysis_query_seasfcst(tempRes) {
     query.dataset = DATA_SET.use;
     query.map_variable = $(`#${tempRes}-map-variable`).val();
     query.variable = query.map_variable;
+    query.source = $(`#${tempRes}-forecast-source`).val() || 'pycpt';
 
     query.year = $(`#${tempRes}-forecast-issued-year`).val();
     query.issued = $(`#${tempRes}-forecast-issued-month`).val();
@@ -3074,8 +3075,11 @@ function preview_seasfcst_charts_proba(tempRes, contIDs) {
     }
     query.chartType = 'probability';
     query.displayProbaType2 = true;
+    const endpoint = tempRes === 'monthly'
+        ? '/climate_forecast_monthly_proba'
+        : '/climate_forecast_seas_proba';
     ajaxDisplayChart(
-        '/climate_forecast_seas_proba',
+        endpoint,
         query,
         preview_seasfcst_display_proba,
         contIDs
@@ -3096,18 +3100,14 @@ function preview_seasfcst_display_cdf(json, container) {
 
     const obs_e = json.obs_empirical;
     const obs_p = json.obs_parametric;
-    const fcst = json.forecast;
+    const fcst = json.forecast || [];
 
-    const xmin = [
-        Math.min(...obs_e),
-        Math.min(...obs_p),
-        Math.min(...fcst)
-    ];
-    const xmax = [
-        Math.max(...obs_e),
-        Math.max(...obs_p),
-        Math.max(...fcst)
-    ];
+    const series = [obs_e, obs_p];
+    if (fcst.length) {
+        series.push(fcst);
+    }
+    const xmin = series.map((values) => Math.min(...values));
+    const xmax = series.map((values) => Math.max(...values));
     const xrange = [
         Math.min(...xmin),
         Math.max(...xmax)
@@ -3136,8 +3136,10 @@ function preview_seasfcst_display_cdf(json, container) {
                 width: 3
             },
             hovertemplate: '%{data.name}: %{y:.1f} %{data.units} <extra></extra>'
-        },
-        {
+        }
+    ];
+    if (fcst.length) {
+        data.push({
             x: fcst,
             y: json.proba,
             mode: 'lines',
@@ -3148,8 +3150,8 @@ function preview_seasfcst_display_cdf(json, container) {
                 width: 3
             },
             hovertemplate: '%{data.name}: %{y:.1f} %{data.units} <extra></extra>'
-        }
-    ];
+        });
+    }
 
     let layout = {
         xaxis: {
@@ -3223,25 +3225,25 @@ function preview_seasfcst_display_pdf(json, container) {
     const theme = $('html').attr('data-bs-theme');
 
     const obs_x = json.observation.x;
-    const fcst_x = json.forecast.x;
+    const forecast = json.forecast || null;
+    const fcst_x = forecast ? forecast.x : [];
 
-    const xmin = [
-        Math.min(...obs_x),
-        Math.min(...fcst_x)
-    ];
-    const xmax = [
-        Math.max(...obs_x),
-        Math.max(...fcst_x)
-    ];
+    const series = [obs_x];
+    if (fcst_x.length) {
+        series.push(fcst_x);
+    }
+    const xmin = series.map((values) => Math.min(...values));
+    const xmax = series.map((values) => Math.max(...values));
     const xrange = [
         Math.min(...xmin),
         Math.max(...xmax)
     ];
 
-    const ymax = Math.max(
-        ...json.observation.y,
-        ...json.forecast.y
-    );
+    const density = [...json.observation.y];
+    if (forecast) {
+        density.push(...forecast.y);
+    }
+    const ymax = Math.max(...density);
 
     function formatHover(x, ts, tx) {
         const i = nearestIndex(ts, x);
@@ -3256,10 +3258,6 @@ function preview_seasfcst_display_pdf(json, container) {
     const xaxisHoverObs = obs_x.map((x) => {
         return formatHover(x, obs_x, 'observation');
     });
-    const xaxisHoverFcst = fcst_x.map((x) => {
-        return formatHover(x, fcst_x, 'forecast');
-    });
-
     const data = [{
             x: json.observation.x,
             y: json.observation.y,
@@ -3272,10 +3270,15 @@ function preview_seasfcst_display_pdf(json, container) {
             },
             customdata: xaxisHoverObs,
             hovertemplate: '%{customdata}<extra></extra>'
-        },
-        {
-            x: json.forecast.x,
-            y: json.forecast.y,
+        }
+    ];
+    if (forecast) {
+        const xaxisHoverFcst = fcst_x.map((x) => {
+            return formatHover(x, fcst_x, 'forecast');
+        });
+        data.push({
+            x: forecast.x,
+            y: forecast.y,
             type: 'scatter',
             mode: 'lines',
             name: 'Forecast',
@@ -3285,8 +3288,8 @@ function preview_seasfcst_display_pdf(json, container) {
             },
             customdata: xaxisHoverFcst,
             hovertemplate: '%{customdata}<extra></extra>'
-        }
-    ];
+        });
+    }
 
     let layout = {
         xaxis: {
@@ -3356,8 +3359,11 @@ function preview_seasfcst_charts_ter(tempRes, contID) {
         return false;
     }
     query.chartType = 'tercile';
+    const endpoint = tempRes === 'monthly'
+        ? '/climate_forecast_monthly_proba'
+        : '/climate_forecast_seas_proba';
     ajaxDisplayChart(
-        '/climate_forecast_seas_proba',
+        endpoint,
         query,
         preview_seasfcst_display_ter,
         contID

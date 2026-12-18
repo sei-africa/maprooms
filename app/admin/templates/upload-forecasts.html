@@ -11,8 +11,8 @@
         <div class="col-md-3" id="col_left">
             <nav class="list-group" aria-label="{{ pageCtrl.navigation_label }}">
                 <a class="list-group-item list-group-item-action forecast-upload-link active" href="#" data-forecast-type="seasonal">{{ pageCtrl.forecasts.seasonal.title }}</a>
-                <a class="list-group-item list-group-item-action forecast-upload-link" href="#" data-forecast-type="tendays">{{ pageCtrl.forecasts.tendays.title }}</a>
                 <a class="list-group-item list-group-item-action forecast-upload-link" href="#" data-forecast-type="monthly">{{ pageCtrl.forecasts.monthly.title }}</a>
+                <a class="list-group-item list-group-item-action forecast-upload-link" href="#" data-forecast-type="tendays">{{ pageCtrl.forecasts.tendays.title }}</a>
             </nav>
         </div>
         <div class="col-md-9" id="col_right">
@@ -33,6 +33,10 @@
                         <option value="temperature">{{ pageCtrl.seasonal_variable.temperature }}</option>
                     </select>
                 </div>
+                <div class="mb-3" id="seasonal-issued-container" style="display: none;">
+                    <label class="form-label" for="seasonal-issued">{{ pageCtrl.forecasts.seasonal.source.wass2s.issued }}</label>
+                    <input class="form-control w-50" id="seasonal-issued" type="month">
+                </div>
             </div>
             <div class="forecast-options" id="monthly-options">
                 <div class="mb-3">
@@ -49,6 +53,10 @@
                         <option value="rainfall">{{ pageCtrl.monthly_variable.rainfall }}</option>
                         <option value="temperature">{{ pageCtrl.monthly_variable.temperature }}</option>
                     </select>
+                </div>
+                <div class="mb-3" id="monthly-issued-container" style="display: none;">
+                    <label class="form-label" for="monthly-issued">{{ pageCtrl.forecasts.monthly.source.wass2s.issued }}</label>
+                    <input class="form-control w-50" id="monthly-issued" type="month">
                 </div>
             </div>
             <div class="mb-3">

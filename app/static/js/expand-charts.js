@@ -1891,10 +1891,16 @@ async function setAnalysisExpandModalSeasFcst(tempRes, contID, expandID) {
 }
 
 function setChartSeasFcstSeasonSelect(tempRes, variable, expandID) {
+    const endpoint = tempRes === 'monthly'
+        ? '/get_monthly_forecasts_data'
+        : '/get_seasonal_forecasts_data';
     return $.ajax({
-            url: '/get_seasonal_forecasts_data',
+            url: endpoint,
             method: 'GET',
-            data: { variable: variable },
+            data: {
+                variable: variable,
+                source: $(`#${tempRes}-forecast-source`).val() || 'pycpt'
+            },
             dataType: 'json'
         })
         .then(function(json) {
@@ -1913,6 +1919,7 @@ function setChartSeasFcstSeasonSelect(tempRes, variable, expandID) {
 
 function setChartSeasFcstDefSeasons(tempRes, fcst_obj, expandID) {
     const year_id = $(`#${tempRes}-chart-forecast-issued-year-${expandID}`);
+    year_id.empty();
     for (const yr of fcst_obj.years) {
         year_id.append(
             $('<option>').text(yr).val(yr)

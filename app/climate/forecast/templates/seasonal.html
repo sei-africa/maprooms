@@ -16,6 +16,16 @@
                 <div class="col-sm-12 col-map-container">
                     <div id="div-map-container" class="div-map-container">
                         {% call fmacros.create_map_control(pageText, urlArgs) %}
+                        <fieldset class="mb-2">
+                            <label for="seasonal-forecast-source" class="form-label">
+                                {{ pageText.forecasts.source.label }}
+                            </label>
+                            <select id="seasonal-forecast-source" class="form-select">
+                                {% for value, label in pageText.forecasts.source.select.items() %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </fieldset>
                         {{ fmacrosMap.create_map_control_seasfcst("seasonal", pageText) }}
                         {% endcall %}
                     </div>
