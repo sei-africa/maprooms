@@ -1569,3 +1569,208 @@
     </fieldset>
 </div>
 {% endmacro %}
+
+<!--  -->
+{% macro create_map_control_matplotlib(pageText) %}
+<div id="matplotlib-control" class="container map-control-offcanvas">
+    <fieldset class="border border-secondary rounded-3">
+        <legend class="legend-label">{{ pageText.matplotlib.title }}</legend>
+        <div class="row">
+            <div class="col-sm-12">
+                <label class="checkbox-inline">
+                    <input type="checkbox" id="matplotlib-show-title" checked>
+                    {{ pageText.matplotlib.show_title }}
+                </label>
+            </div>
+        </div>
+        <div class="mt-1">
+            <input id="matplotlib-title" type="text" class="form-control">
+        </div>
+        <div class="mt-1">
+            {{ pageText.matplotlib.font_family }}
+            <select id="matplotlib-font" class="form-select">
+            </select>
+        </div>
+        <div class="row mt-1">
+            <div class="col-sm-6">
+                {{ pageText.matplotlib.font_size }}
+            </div>
+            <div class="col-sm-3">
+                <input id="matplotlib-title-size" type="number" class="form-control" min="8" max="40" value="16">
+            </div>
+            <div class="col-sm-3">
+                <input id="matplotlib-title-color" type="color" class="form-control form-control-color" value="#000000">
+            </div>
+        </div>
+        <div class="mt-2">
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-subtitle" checked>
+                {{ pageText.matplotlib.show_subtitle }}
+            </label>
+        </div>
+        <div class="mt-1">
+            <input id="matplotlib-subtitle" type="text" class="form-control">
+        </div>
+    </fieldset>
+    <!--  -->
+    <fieldset class="border border-secondary rounded-3">
+        <legend class="legend-label">{{ pageText.matplotlib.map }}</legend>
+        <div class="row">
+            <div class="col-sm-9">
+                {{ pageText.matplotlib.zoom }}
+            </div>
+            <div class="col-sm-3">
+                <span id="matplotlib-zoom-value">100%</span>
+            </div>
+        </div>
+        <input id="matplotlib-zoom" type="range" class="form-range" min="50" max="300" step="any" value="100">
+        <!--  -->
+        <div class="row mt-1">
+            <div class="col-sm-9">
+                {{ pageText.matplotlib.frame_width }}
+            </div>
+            <div class="col-sm-3">
+                <span id="matplotlib-width-value">100%</span>
+            </div>
+        </div>
+        <input id="matplotlib-width" type="range" class="form-range" min="40" max="150" step="5" value="100">
+        <div class="row mt-1">
+            <div class="col-sm-9">
+                {{ pageText.matplotlib.frame_height }}
+            </div>
+            <div class="col-sm-3">
+                <span id="matplotlib-height-value">100%</span>
+            </div>
+        </div>
+        <input id="matplotlib-height" type="range" class="form-range" min="40" max="150" step="5" value="100">
+        <!--  -->
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-frame" checked>
+                {{ pageText.matplotlib.frame }}
+            </label>
+        </div>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-boundaries" checked>
+                {{ pageText.layers.subdivision_label }}
+            </label>
+        </div>
+    </fieldset>
+
+    <!--  -->
+    <fieldset class="border border-secondary rounded-3">
+        <legend class="legend-label">{{ pageText.layers.basemap_style_label }}</legend>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-background">
+                {{ pageText.matplotlib.show_background }}
+            </label>
+        </div>
+        <div id="matplotlib-background-control" style="display: none;">
+            <div class="mt-1">
+                <select id="matplotlib-basemap-style" class="form-select">
+                    {% for key, value in pageText.layers.basemap_style.items() %}
+                    <option value="{{key}}">{{value}}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="row mt-2">
+                <div class="col-sm-9">
+                    {{ pageText.layers.raster_opacity_label }}
+                </div>
+                <div class="col-sm-3">
+                    <span id="matplotlib-opacity-value">1</span>
+                </div>
+            </div>
+            <input id="matplotlib-opacity" type="range" class="form-range" min="0" max="1" step="0.1" value="1">
+        </div>
+    </fieldset>
+    <!--  -->
+    <fieldset class="border border-secondary rounded-3">
+        <legend class="legend-label">{{ pageText.matplotlib.grid }}</legend>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-grid">
+                {{ pageText.matplotlib.show_grid }}
+            </label>
+        </div>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-coordinates" checked>
+                {{ pageText.matplotlib.coordinates }}
+            </label>
+        </div>
+        <div class="row mt-1">
+            <div class="col-sm-6">
+                {{ pageText.layers.subdivision_styles_table.color }}
+            </div>
+            <div class="col-sm-6">
+                <input id="matplotlib-grid-color" type="color" class="form-control form-control-color" value="#808080">
+            </div>
+        </div>
+    </fieldset>
+    <!--  -->
+    <fieldset class="border border-secondary rounded-3">
+        <legend class="legend-label">{{ pageText.matplotlib.legend }}</legend>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-colorbar" checked>
+                {{ pageText.matplotlib.show_colorbar }}
+            </label>
+        </div>
+        <div class="mt-1">
+            {{ pageText.matplotlib.position }}
+            <select id="matplotlib-colorbar-position" class="form-select">
+                {% for key, value in pageText.matplotlib.legend_position.items() %}
+                <option value="{{key}}" {% if key == 'bottom' %} selected {% endif %}>{{value}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="mt-1">
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-colorbar-box" checked>
+                {{ pageText.matplotlib.legend_background }}
+            </label>
+        </div>
+        <div class="mt-1">
+            {{ pageText.layers.colorbar_title }}
+            <input id="matplotlib-colorbar-title" type="text" class="form-control">
+        </div>
+        <div class="row mt-1">
+            <div class="col-sm-6">
+                {{ pageText.matplotlib.font_size }}
+            </div>
+            <div class="col-sm-3">
+                <input id="matplotlib-colorbar-size" type="number" class="form-control" min="6" max="24" value="10">
+            </div>
+            <div class="col-sm-3">
+                <input id="matplotlib-colorbar-color" type="color" class="form-control form-control-color" value="#000000">
+            </div>
+        </div>
+        <div class="mt-1">
+            {{ pageText.matplotlib.length }}
+            <input id="matplotlib-colorbar-length" type="range" class="form-range" min="30" max="100" step="5" value="80">
+        </div>
+    </fieldset>
+    <!--  -->
+    <fieldset class="border border-secondary rounded-3">
+        <legend class="legend-label">{{ pageText.matplotlib.logo }}</legend>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-logo" checked>
+                {{ pageText.matplotlib.show_logo }}
+            </label>
+        </div>
+        <div>
+            <label class="checkbox-inline">
+                <input type="checkbox" id="matplotlib-show-source">
+                {{ pageText.matplotlib.show_source }}
+            </label>
+        </div>
+        <div class="mt-1">
+            <input id="matplotlib-source" type="text" class="form-control">
+        </div>
+    </fieldset>
+</div>
+{% endmacro %}

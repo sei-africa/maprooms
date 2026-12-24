@@ -466,6 +466,7 @@ function leafletRasterImage(image, bounds, options, map = MAP_BE) {
         map.fitBounds(bounds);
     }
     map.rasterImage = raster_image;
+    map.rasterImage.mapData = { png: image, bounds: bounds };
 }
 
 function displayRasterImage(json, options, map = MAP_BE) {

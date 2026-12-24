@@ -170,25 +170,51 @@
     </div>
 </div>
 {% endmacro %}
+
 <!--  -->
 {% macro create_modal_matplotlib(pageText) %}
-<div class="modal fade" id="modal-map-matplotlib" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modal-map-matplotlib" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-hidden="true">
     <div class="vertical-alignment-helper">
         <div class="modal-dialog modal-dialog-centered vertical-align-center">
             <div class="modal-content">
                 <div class="d-flex justify-content-end">
-                    <button type="button" class="btn btn-md top-0 end-0 p-0 me-2" data-bs-dismiss="modal"><i class="bi bi-x-circle-fill"></i></button>
+                    <button type="button" class="btn btn-md top-0 end-0 p-0 me-2" data-bs-dismiss="modal" aria-label="{{ pageText.close_button }}"><i class="bi bi-x-circle-fill"></i></button>
                 </div>
-                <div class="modal-body">
-                    <div id="modal-body-div-map">
-                        <div>{{ pageText.instruction }}</div>
+                <div class="modal-body mt-0 pt-0">
+                    {% if caller is defined %}
+                    <div class="row">
+                        <div class="col-md-8">
+                            {{ toolbar_modal_matplotlib(pageText) }}
+                            <div id="modal-body-div-map"></div>
+                        </div>
+                        <div class="col-md-4">
+                            {{ caller() }}
+                        </div>
                     </div>
+                    {% else %}
+                    <div>{{ pageText.instruction }}</div>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
 </div>
 {% endmacro %}
+
+<!--  -->
+{% macro toolbar_modal_matplotlib(pageText) %}
+<div class="row">
+    <div class="col-md-12 d-flex justify-content-end" id="modebar-matplotlib">
+        <div class="modebar-controls" role="toolbar">
+            <div class="modebar-group">
+                <button id="matplotlib-replot" class="modebar-btn btn btn-md" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.redraw_map }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+                <button id="matplotlib-download" class="modebar-btn btn btn-md" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.plotly_download }}" disabled><i class="bi bi-arrow-down-circle-fill"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
 <!--  -->
 {% macro create_settings_dialog(dialogID, pageText, dialogTitle='', prefixID='') %}
 <div id="{{ dialogID }}" class="container-fluid dialog-box-settings">

@@ -43,7 +43,10 @@
             {% endcall %}
         </div>
     </div>
-    {{ fmacros.create_modal_matplotlib(pageText) }}
+    {#  {{ fmacros.create_modal_matplotlib(pageText) }} #}
+    {% call fmacros.create_modal_matplotlib(pageText) %}
+        {{ fmacrosMap.create_map_control_matplotlib(pageText) }}
+    {% endcall %}
 </div>
 {% endblock %}
 {% block javascript %}
@@ -52,5 +55,6 @@
 const DATA_SET = JSON.parse('{{ pageText.dataset | tojson }}');
 const THRESHOLD_DEF = JSON.parse('{{ pageText.opt_threshold | tojson }}');
 </script>
+<script type="text/javascript" src="{{ url_for('static', filename='js/matplotlib-map.js') }}"></script>
 <script type="text/javascript" src="{{ url_for('climate_analysis.static', filename='js/dekadal.js') }}"></script>
 {% endblock %}
