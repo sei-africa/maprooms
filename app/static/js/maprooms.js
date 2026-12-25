@@ -356,11 +356,28 @@ function ajaxLeafletMap(
     cacheStatusEndpoint = null
 ) {
     const spin_opts = spinnerMapOptions();
-    return $.ajax({
+    const data = JSON.stringify(query);
+    const download = $('#map-control-download-data');
+
+    // reset download data
+    map.downloadQuery = null;
+    map.downloadEndpoint = null;
+    download.prop('disabled', true);
+
+    if (map.mapRequest) {
+        map.mapRequest.abort();
+    }
+    if (map.downloadRequest) {
+        map.downloadRequest.abort();
+    }
+
+    // return $.ajax({
+    map.mapRequest = $.ajax({
         type: 'POST',
         url: endpoint,
         dataType: 'json',
-        data: JSON.stringify(query),
+        // data: JSON.stringify(query),
+        data: data,
         contentType: 'application/json',
         success: (json) => {
             if (json.status !== 0) {
@@ -374,6 +391,13 @@ function ajaxLeafletMap(
             maproomDB.saveData('leaflet_map', json.data);
 
             callback(json.data, options, map);
+
+            // download data
+            if (download.length > 0) {
+                map.downloadQuery = data;
+                map.downloadEndpoint = endpoint;
+                download.prop('disabled', false);
+            }
         },
         beforeSend: () => {
             if (cacheStatusEndpoint !== null) {
@@ -381,7 +405,8 @@ function ajaxLeafletMap(
                     type: 'POST',
                     url: cacheStatusEndpoint,
                     dataType: 'json',
-                    data: JSON.stringify(query),
+                    // data: JSON.stringify(query),
+                    data: data,
                     contentType: 'application/json',
                     success: (status) => {
                         if (status.status === 0 && !status.cached) {
@@ -404,6 +429,8 @@ function ajaxLeafletMap(
     }).always(() => {
         map.spin(false);
     });
+
+    return map.mapRequest;
 }
 
 function ajaxGetSubdivisions() {

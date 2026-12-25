@@ -133,6 +133,22 @@
         <div class="col-auto btns-map-control">
             <button id="map-control-save" class="btns-leaflet-control" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.save_leaflet_map }}"><i class="bi bi-save2"></i></button>
         </div>
+        <!-- download data -->
+        {% if session.logged_in %}
+        <div class="col-auto btns-map-control dropdown">
+            <button id="map-control-download-data" class="btns-leaflet-control" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+                <i class="bi bi-database-down" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.download_data }}"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <button class="dropdown-item leaflet-download-data" data-format="tif">GeoTIFF (.tif)</button>
+                </li>
+                <li>
+                    <button class="dropdown-item leaflet-download-data" data-format="nc">NetCDF (.nc)</button>
+                </li>
+            </ul>
+        </div>
+        {% endif %}
         <!-- plot with matplotlib -->
         <div class="col-auto btns-map-control">
             <button id="map-control-matplotlib" class="btns-leaflet-control" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.map_matplotlib}}"><i class="bi bi-pencil-square"></i></button>
