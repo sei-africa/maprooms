@@ -219,6 +219,30 @@ $(document).ready(function() {
 
         const query = getMatplotlibMapControl();
 
+        // raster colorbar
+        if (query.colorbar && map.colorBar) {
+            const colorbar = $(map.colorBar.getContainer());
+            const image = colorbar.find('.raster-colorbar-image').get(0);
+
+            if (image && !image.complete) {
+                const id = request;
+
+                $(image).one('load error', () => {
+                    if (id === request) {
+                        updatePreview();
+                    }
+                });
+                return;
+            }
+
+            if (image && !image.naturalWidth) {
+                flashMessage('Unable to load the colorbar.', 'error');
+                return;
+            }
+
+            query.colorbarImage = image;
+        }
+
         try {
             const current = createMatplotlibView(
                 container, query, center, map
@@ -669,9 +693,9 @@ function drawMatplotlibMap(preview, map = MAP_BE) {
     }
 
     // legend inside the map
-    if (query.colorbar) {
+    if (query.colorbar && map.colorBar) {
         drawMatplotlibColorbar(
-            ctx, query, size.x, size.y - 65, map
+            ctx, query, size.x, size.y, map
         );
     }
 
@@ -791,17 +815,39 @@ function drawMatplotlibGrid(ctx, query, map) {
 }
 
 
-function drawMatplotlibColorbar(ctx, query, width, y, map = MAP_BE) {
+function drawMatplotlibColorbar(ctx, query, width, height, map = MAP_BE) {
     const colorbar = $(map.colorBar.getContainer());
 
     const colors = colorbar.find('.ckeyh-color td');
     const labels = colorbar.find('.ckeyh-label td');
+    const image = query.colorbarImage;
 
-    if (colors.length < 2) {
+    if (!image && colors.length < 2) {
         return;
     }
 
-    const length = (width - 50) * query.colorbarLength;
+    // categorical colorbar
+    const categorical = labels.children('div').length > 0;
+    const ranges = labels.children('div:nth-child(2)').text().trim();
+
+    const lineHeight = Math.max(15, query.colorbarSize + 3);
+
+    let length = (width - 50) * query.colorbarLength;
+    let legendHeight = 15 + lineHeight;
+
+    if (categorical && ranges) {
+        legendHeight += lineHeight;
+    }
+
+    // raster colorbar
+    if (image) {
+        const ratio = image.naturalHeight / image.naturalWidth;
+
+        length = Math.min(length, (height - 75) / ratio);
+        legendHeight = length * ratio;
+    }
+
+    const y = height - legendHeight - 35;
 
     let start = (width - length) / 2;
 
@@ -813,19 +859,19 @@ function drawMatplotlibColorbar(ctx, query, width, y, map = MAP_BE) {
         start = width - length - 25;
     }
 
-    const step = length / (colors.length - 1);
-
     ctx.save();
 
     // legend background
     if (query.colorbarBox) {
+        const top = query.colorbarTitle ? y - 30 : y;
+
         ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
 
         ctx.fillRect(
             start - 14,
-            y - 30,
+            top,
             length + 28,
-            82
+            height - top - 13
         );
 
         ctx.strokeStyle = '#808080';
@@ -833,9 +879,9 @@ function drawMatplotlibColorbar(ctx, query, width, y, map = MAP_BE) {
 
         ctx.strokeRect(
             start - 14,
-            y - 30,
+            top,
             length + 28,
-            82
+            height - top - 13
         );
     }
 
@@ -853,12 +899,33 @@ function drawMatplotlibColorbar(ctx, query, width, y, map = MAP_BE) {
         length
     );
 
+    // raster colorbar
+    if (image) {
+        ctx.drawImage(
+            image,
+            start,
+            y + 8,
+            length,
+            legendHeight
+        );
+
+        ctx.restore();
+        return;
+    }
+
+    const step = categorical
+        ? length / colors.length
+        : length / (colors.length - 1);
+
     let x = start;
 
     // colors
     colors.each(function(i) {
-        const w = i === 0 || i === colors.length - 1
-            ? step / 2 : step;
+        let w = step;
+
+        if (!categorical && (i === 0 || i === colors.length - 1)) {
+            w = step / 2;
+        }
 
         ctx.fillStyle = $(this).css('background-color');
 
@@ -879,7 +946,27 @@ function drawMatplotlibColorbar(ctx, query, width, y, map = MAP_BE) {
     labels.each(function(i) {
         const x = start + step * (i + 0.5);
 
-        ctx.fillText($(this).text(), x, y + 38);
+        if (categorical) {
+            const label = $(this).children('div');
+
+            ctx.fillText(
+                label.eq(0).text(),
+                x,
+                y + 23 + lineHeight,
+                step - 2
+            );
+
+            if (ranges) {
+                ctx.fillText(
+                    label.eq(1).text(),
+                    x,
+                    y + 23 + 2 * lineHeight,
+                    step - 2
+                );
+            }
+        } else {
+            ctx.fillText($(this).text(), x, y + 23 + lineHeight);
+        }
     });
 
     ctx.restore();
