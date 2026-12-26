@@ -1,0 +1,77 @@
+# Matplotlib configuration control
+title:
+    en: Title and subtitle
+    fr: Titre et sous-titre
+show_title:
+    en: Show title
+    fr: Afficher le titre
+font_family:
+    en: Font family
+    fr: Police de caractères
+show_subtitle:
+    en: Show subtitle
+    fr: Afficher le sous-titre
+font_size:
+    en: Font size
+    fr: Taille de police
+map:
+    en: Map appearance
+    fr: Apparence de la carte
+zoom:
+    en: Zoom
+    fr: Zoom
+frame:
+    en: Show frame
+    fr: Afficher le cadre
+grid:
+    en: Grid and coordinates
+    fr: Grille et coordonnées
+show_grid:
+    en: Show grid
+    fr: Afficher la grille
+coordinates:
+    en: Show coordinates
+    fr: Afficher les coordonnées
+legend:
+    en: Legend
+    fr: Légende
+show_colorbar:
+    en: Show colorbar
+    fr: Afficher la barre de couleurs
+length:
+    en: Length
+    fr: Longueur
+logo:
+    en: Logo and annotations
+    fr: Logo et annotations
+show_logo:
+    en: Show logo
+    fr: Afficher le logo
+show_source:
+    en: Show data source
+    fr: Afficher la source des données
+frame_width:
+    en: Frame width
+    fr: Largeur du cadre
+frame_height:
+    en: Frame height
+    fr: Hauteur du cadre
+show_background:
+    en: Show background map
+    fr: Afficher le fond de carte
+position:
+    en: Position
+    fr: Position
+legend_background:
+    en: Show legend background
+    fr: Afficher le fond de la légende
+legend_position:
+    bottom_left:
+        en: Bottom left
+        fr: En bas à gauche
+    bottom:
+        en: Bottom center
+        fr: En bas au centre
+    bottom_right:
+        en: Bottom right
+        fr: En bas à droite

@@ -45,6 +45,9 @@ tooltip:
     save_leaflet_map:
         en: Save current map
         fr: Enregistrer la carte actuelle
+    download_data:
+        en: Download data
+        fr: Télécharger les données
     layers_control:
         en: Layers control
         fr: Contrôle des couches

@@ -38,8 +38,9 @@ function createLeafletTileLayer(container, options) {
         // display subdivision on mouse over
         addLControlDisplayText('subdivision', { position: 'topleft' });
 
-        // download map
+        // download map and data
         downloadLeafletMap(map);
+        downloadLeafletData(map);
     } else {
         var map = MAP_BE;
         map.invalidateSize();
@@ -466,6 +467,7 @@ function leafletRasterImage(image, bounds, options, map = MAP_BE) {
         map.fitBounds(bounds);
     }
     map.rasterImage = raster_image;
+    map.rasterImage.mapData = { png: image, bounds: bounds };
 }
 
 function displayRasterImage(json, options, map = MAP_BE) {
@@ -1295,6 +1297,7 @@ var LAYER_GEOJSON;
 function mapClickLayersSpatialAverage(callback, time_res, map = MAP_BE) {
     $('#support-spatial-average').on('change', function() {
         const sp_avg = $(this).val();
+        $('.selected-subdiv-poly').val('');
         map.displayText_subdivision.update('');
 
         if (LAYER_SELECTED !== undefined) {
@@ -1380,6 +1383,7 @@ function getPolygonSpatialAverage(callback, time_res) {
 
 function clearSelectedSpatialAverage(map) {
     $('#rm-layer-spatial-average').on('click', () => {
+        $('.selected-subdiv-poly').val('');
         if (LAYER_GEOJSON !== undefined) {
             LAYER_GEOJSON.eachLayer(function(layer) {
                 layer.setStyle(featureSubdivisionStyles('default'));

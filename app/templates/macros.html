@@ -133,6 +133,22 @@
         <div class="col-auto btns-map-control">
             <button id="map-control-save" class="btns-leaflet-control" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.save_leaflet_map }}"><i class="bi bi-save2"></i></button>
         </div>
+        <!-- download data -->
+        {% if session.logged_in %}
+        <div class="col-auto btns-map-control dropdown">
+            <button id="map-control-download-data" class="btns-leaflet-control" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+                <i class="bi bi-database-down" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.download_data }}"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <button class="dropdown-item leaflet-download-data" data-format="tif">GeoTIFF (.tif)</button>
+                </li>
+                <li>
+                    <button class="dropdown-item leaflet-download-data" data-format="nc">NetCDF (.nc)</button>
+                </li>
+            </ul>
+        </div>
+        {% endif %}
         <!-- plot with matplotlib -->
         <div class="col-auto btns-map-control">
             <button id="map-control-matplotlib" class="btns-leaflet-control" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.map_matplotlib}}"><i class="bi bi-pencil-square"></i></button>
@@ -170,18 +186,26 @@
     </div>
 </div>
 {% endmacro %}
+
 <!--  -->
 {% macro create_modal_matplotlib(pageText) %}
-<div class="modal fade" id="modal-map-matplotlib" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+{% import 'control-map-macros.html' as fmacrosMap %}
+<div class="modal fade" id="modal-map-matplotlib" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-hidden="true">
     <div class="vertical-alignment-helper">
         <div class="modal-dialog modal-dialog-centered vertical-align-center">
             <div class="modal-content">
                 <div class="d-flex justify-content-end">
-                    <button type="button" class="btn btn-md top-0 end-0 p-0 me-2" data-bs-dismiss="modal"><i class="bi bi-x-circle-fill"></i></button>
+                    <button type="button" class="btn btn-md top-0 end-0 p-0 me-2" data-bs-dismiss="modal" aria-label="{{ pageText.close_button }}"><i class="bi bi-x-circle-fill"></i></button>
                 </div>
-                <div class="modal-body">
-                    <div id="modal-body-div-map">
-                        <div>{{ pageText.instruction }}</div>
+                <div class="modal-body mt-0 pt-0">
+                    <div class="row">
+                        <div class="col-md-8">
+                            {{ toolbar_modal_matplotlib(pageText) }}
+                            <div id="modal-body-div-map"></div>
+                        </div>
+                        <div class="col-md-4">
+                            {{ fmacrosMap.create_map_control_matplotlib(pageText) }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -189,6 +213,21 @@
     </div>
 </div>
 {% endmacro %}
+
+<!--  -->
+{% macro toolbar_modal_matplotlib(pageText) %}
+<div class="row">
+    <div class="col-md-12 d-flex justify-content-end" id="modebar-matplotlib">
+        <div class="modebar-controls" role="toolbar">
+            <div class="modebar-group">
+                <button id="matplotlib-replot" class="modebar-btn btn btn-md" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.redraw_map }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+                <button id="matplotlib-download" class="modebar-btn btn btn-md" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ pageText.tooltip.plotly_download }}" disabled><i class="bi bi-arrow-down-circle-fill"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
 <!--  -->
 {% macro create_settings_dialog(dialogID, pageText, dialogTitle='', prefixID='') %}
 <div id="{{ dialogID }}" class="container-fluid dialog-box-settings">

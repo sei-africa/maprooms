@@ -98,7 +98,8 @@ def climate_forecast_seas_proba():
     params = request.get_json()
     try:
         proba_data = climate_forecast_seas_df(params)
-        return json.dumps(proba_data)
+        # return json.dumps(proba_data)
+        return json.dumps(proba_data, allow_nan=False)
     except Exception as e:
         return json.dumps({'status': -1, 'message': str(e)})
 

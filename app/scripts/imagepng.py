@@ -5,6 +5,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 from matplotlib.patches import Rectangle
+from flask import g, has_request_context
 from .util import pretty
 from .colorbar import format_ColorScale, colorRampPalette
 from ._colors import COLORS_MAPROOM
@@ -60,6 +61,14 @@ def render_image_png(
     plt.close('all')
     return 'data:image/png;base64,' + img_png
 
+# For download data, temporary file only here
+def _download_grid():
+    return has_request_context() and g.get('leaflet_download', False)
+
+def _grid_result(data, values, ckeys=None):
+    g.leaflet_grid = dict(data, data=values)
+    return {'data': {}, 'ckeys': ckeys or {}}
+
 def create_imagePng(
     data,
     breaks=None,
@@ -70,6 +79,7 @@ def create_imagePng(
     # Leaflet lays image rows out linearly in Web-Mercator Y. Rendering the
     # PNG with the same Y coordinate prevents north/south displacement when
     # the raster covers a much larger latitude range than the visible data.
+    source = data
     lon, lat = np.meshgrid(data['lon'], _web_mercator_y(data['lat']))
     data = np.squeeze(data['data'])
 
@@ -133,6 +143,18 @@ def create_imagePng(
     norm = mcolors.BoundaryNorm(breaks, cmap.N)
     vmin = breaks[0]
     vmax = breaks[len(breaks) - 1]
+
+    # download leaflet data
+    if _download_grid():
+        cmap.set_under(colors_ext[0])
+        cmap.set_over(colors_ext[1])
+
+        values = np.ma.masked_invalid(data)
+        transparent = cmap(norm(values))[:, :, 3] == 0
+        values = np.ma.masked_where(transparent, values)
+
+        ckeys = format_ColorScale(breaks, colors, colors_ext)
+        return _grid_result(source, values, ckeys)
 
     fig = plt.figure()
     ax = plt.axes([0, 0, 1, 1])
@@ -226,6 +248,23 @@ def terciles_imagePng(data, breaks=None, colors=None):
             'Below': ['#ffff72', '#ffd84b', '#f6a62c', '#ed741d', '#df3a1b', '#bd1716'],
         }
 
+    # download leaflet data
+    if _download_grid():
+        valid = np.isin(data['winner'], [0, 1, 2])
+        valid = valid & (data['proba'] >= 40)
+
+        values = np.where(valid, data['proba'], np.nan)
+        category = np.where(valid, data['winner'], np.nan)
+
+        source = dict(
+            data,
+            varid='probability',
+            longname='Winning tercile probability',
+            units='%',
+            category=category
+        )
+        return _grid_result(source, values)
+
     categories = tuple(reversed(colors.keys()))
 
     ###### map
@@ -296,6 +335,21 @@ def terciles_imagePng(data, breaks=None, colors=None):
     return {'data': img_out, 'ckeys': ckeys}
 
 def extremes_imagePng(data, categories, labels, colors=None):
+    # download leaflet data
+    if _download_grid():
+        values = np.full(np.shape(data['f90']), np.nan)
+
+        for name in categories:
+            values[np.isfinite(data[name])] = int(name[1:])
+
+        source = dict(
+            data,
+            varid='extreme',
+            longname='Rainfall extreme threshold',
+            units='percentile'
+        )
+        return _grid_result(source, values)
+    
     if colors is None:
         c_list = ['#afeeee', '#1874cd', '#00008b']
         colors = {n: c for n, c in zip(categories, c_list)}

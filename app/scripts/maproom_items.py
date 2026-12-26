@@ -249,6 +249,7 @@ def load_maproom_page_text(item_dirs, page_type):
     layers_cbar = parse_config_yaml_file(app_dir, 'colorbar.yaml')
     layers_lab = parse_config_yaml_file(app_dir, 'layers-label.yaml')
     out['layers'] = layers_subdiv | layers_basem | layers_cbar | layers_lab
+    out['matplotlib'] = parse_config_yaml_file(app_dir, 'matplotlib-label.yaml')
 
     base_period = parse_config_yaml_file(app_dir, 'base-period.yaml')
     base_period_lab = parse_config_yaml_file(app_dir, 'base-period-label.yaml')

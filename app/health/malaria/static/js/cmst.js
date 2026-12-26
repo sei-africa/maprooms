@@ -21,9 +21,9 @@ $(document).ready(function() {
         );
     });
 
-    $('#map-control-matplotlib').on('click', () => {
-        showModalDialog('modal-map-matplotlib');
-    });
+    // $('#map-control-matplotlib').on('click', () => {
+    //     showModalDialog('modal-map-matplotlib');
+    // });
 
     const map_options = {};
 
