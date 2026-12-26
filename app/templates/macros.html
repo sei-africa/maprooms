@@ -189,6 +189,7 @@
 
 <!--  -->
 {% macro create_modal_matplotlib(pageText) %}
+{% import 'control-map-macros.html' as fmacrosMap %}
 <div class="modal fade" id="modal-map-matplotlib" data-bs-backdrop="static" data-bs-keyboard="true" tabindex="-1" aria-hidden="true">
     <div class="vertical-alignment-helper">
         <div class="modal-dialog modal-dialog-centered vertical-align-center">
@@ -197,19 +198,15 @@
                     <button type="button" class="btn btn-md top-0 end-0 p-0 me-2" data-bs-dismiss="modal" aria-label="{{ pageText.close_button }}"><i class="bi bi-x-circle-fill"></i></button>
                 </div>
                 <div class="modal-body mt-0 pt-0">
-                    {% if caller is defined %}
                     <div class="row">
                         <div class="col-md-8">
                             {{ toolbar_modal_matplotlib(pageText) }}
                             <div id="modal-body-div-map"></div>
                         </div>
                         <div class="col-md-4">
-                            {{ caller() }}
+                            {{ fmacrosMap.create_map_control_matplotlib(pageText) }}
                         </div>
                     </div>
-                    {% else %}
-                    <div>{{ pageText.instruction }}</div>
-                    {% endif %}
                 </div>
             </div>
         </div>

@@ -34,10 +34,10 @@ $(document).ready(function() {
         setAnalysisExpandModalAnom('dekadal', 'div-chart-anom');
     });
 
-    ////////////
-    $('#map-control-matplotlib').on('click', () => {
-        showModalDialog('modal-map-matplotlib');
-    });
+    //////////// Remove this here, already on the matplotlib-map.js
+    // $('#map-control-matplotlib').on('click', () => {
+    //     showModalDialog('modal-map-matplotlib');
+    // });
 
     ////////////
     // initialize map

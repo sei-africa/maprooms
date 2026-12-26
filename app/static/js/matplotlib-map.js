@@ -1,10 +1,18 @@
-
 $(document).ready(function() {
+    if ($('#modal-map-matplotlib').length === 0) {
+        return;
+    }
+
     const container = 'modal-body-div-map';
 
     let preview = null;
     let timer;
     let request = 0;
+
+    // show modal
+    $('#map-control-matplotlib').on('click', () => {
+        showModalDialog('modal-map-matplotlib');
+    });
 
     // font family
     PLOTLY_TITLE_FONTS.forEach(font => {
